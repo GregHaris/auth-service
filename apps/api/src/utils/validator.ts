@@ -56,11 +56,14 @@ export const changePasswordSchema = z.object({
   newPassword: passwordSchema,
 });
 
-// Infer TypeScript types directly from the schemas
-// No need to write separate interfaces — Zod generates them
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1, 'Password is required to confirm deletion'),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

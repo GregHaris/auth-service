@@ -4,6 +4,7 @@ import { env } from '@/config/env';
 import { generateExpiryDate, generateResetToken, generateOTP, hashToken } from '@/utils/token';
 import { generateTokenPair, revokeRefreshToken, revokeAllUserTokens } from './token.service';
 import { hashPassword, comparePassword } from '@/utils/hash';
+import { logger } from '@/utils/logger';
 import { prisma } from '@/config/db';
 import { toSafeUser } from '@/types/user.type';
 import type { RegisterInput, LoginInput } from '@/utils/validator';
@@ -141,7 +142,7 @@ export const resendVerificationOtp = async (email: string) => {
   });
 
   // TODO: Send email with Resend or similar service
-  console.log(`📧 New verification OTP for ${user.email}: ${otp}`);
+  logger.debug(`[Auth] Verification OTP for ${user.email}: ${otp}`);
 };
 
 export const forgotPassword = async (email: string) => {
@@ -180,7 +181,7 @@ export const forgotPassword = async (email: string) => {
   const resetLink = `${env.CLIENT_URL}/reset-password?token=${resetToken}`;
 
   // TODO: Send email with Resend
-  console.log(`📧 Password reset link for ${user.email}: ${resetLink}`);
+  logger.debug(`[Auth] Password reset link for ${user.email}: ${resetLink}`);
 };
 
 export const resetPassword = async (token: string, newPassword: string) => {
@@ -214,4 +215,54 @@ export const resetPassword = async (token: string, newPassword: string) => {
   // Revoke all existing sessions - security measure
   // If someone else had access to the account, they're now locked out
   await revokeAllUserTokens(emailToken.userId);
+};
+
+/**
+ * deleteUserAccount — permanently deletes a user and all related data
+ *
+ * Requires password confirmation to prevent accidental deletion
+ * from an unattended session.
+ *
+ * Cascading deletes (defined in Prisma schema):
+ * - RefreshToken records (sessions on all devices)
+ * - EmailToken records (verification & reset tokens)
+ * - OAuthAccount records (linked social logins)
+ *
+ * What this does NOT do:
+ * - Revoke the current access token (it's stateless, will expire naturally)
+ * - Delete data in external services (Resend contacts, etc.)
+ */
+export const deleteUserAccount = async (userId: string, password: string) => {
+  // Fetch the user with their password hash
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      passwordHash: true,
+      email: true,
+    },
+  });
+
+  if (!user) {
+    throw ApiError.notFound('User not found');
+  }
+
+  // OAuth-only accounts have no password
+  if (!user.passwordHash) {
+    throw ApiError.badRequest(
+      'This account uses social sign-in. Manage your account through your social provider.',
+    );
+  }
+
+  // Verify password before deletion
+  const isMatch = await comparePassword(password, user.passwordHash);
+  if (!isMatch) {
+    throw ApiError.unauthorized('Password is incorrect');
+  }
+
+  await prisma.user.delete({
+    where: { id: userId },
+  });
+
+  logger.info(`[Auth] Account deleted: ${user.email} (${userId})`);
 };

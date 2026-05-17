@@ -1,5 +1,7 @@
 import Redis from 'ioredis';
+
 import { env } from './env';
+import { logger } from '@/utils/logger';
 
 export const redis = new Redis(env.REDIS_URL, {
   maxRetriesPerRequest: 3,
@@ -7,9 +9,9 @@ export const redis = new Redis(env.REDIS_URL, {
 });
 
 redis.on('connect', () => {
-  console.log('✅ Redis connected');
+  logger.info('Redis connected');
 });
 
 redis.on('error', (err) => {
-  console.error('❌ Redis error:', err.message);
+  logger.error('redis error:', err.message);
 });

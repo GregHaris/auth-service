@@ -8,55 +8,35 @@ import morgan from 'morgan';
 import { env } from './config/env';
 import { prisma } from './config/db';
 import { redis } from './config/redis';
+import { logger } from './utils/logger';
 
 import healthRoutes from './routes/health.routes';
-import authRoutes from './routes/auth.route';
+import authRoutes from './routes/auth.routes';
 import { errorHandler } from './middleware/errorHandler';
 
 const app = express();
 
-// ── Global Middleware ────────────────────────────────
-// Order matters here. Security headers first, then parsing.
-
 app.use(helmet());
-// helmet() sets ~15 security-related HTTP headers automatically
-// e.g. X-Content-Type-Options, X-Frame-Options, etc.
-// Always first so every response gets these headers
+app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
 
+// Stream morgan logs through winston
 app.use(
-  cors({
-    origin: env.CLIENT_URL,
-    credentials: true,
-    // credentials: true is REQUIRED for cookies to work cross-origin
-    // Without this, the browser silently drops Set-Cookie headers
+  morgan('dev', {
+    stream: {
+      write: (message: string) => logger.http(message.trim()),
+    },
   }),
 );
 
-app.use(morgan('dev'));
-// morgan logs every request: METHOD URL STATUS TIME
-// "dev" format is colorized and concise — good for development
-
 app.use(express.json());
-// Parses incoming JSON bodies — req.body becomes usable
-// Without this, req.body is undefined for POST/PUT requests
-
 app.use(express.urlencoded({ extended: true }));
-// Parses form-encoded bodies (HTML form submissions)
-// extended: true allows nested objects in form data
-
 app.use(cookieParser());
-// Parses Cookie header and populates req.cookies
-// REQUIRED for reading your httpOnly refresh token cookie
 
-// ── Routes ───────────────────────────────────────────
 app.use('/health', healthRoutes);
 app.use('/auth', authRoutes);
 
 app.use((_req, res) => {
-  res.status(404).json({
-    status: 'error',
-    message: 'Route not found',
-  });
+  res.status(404).json({ status: 'error', message: 'Route not found' });
 });
 
 app.use(errorHandler);
@@ -64,19 +44,18 @@ app.use(errorHandler);
 async function start() {
   try {
     await prisma.$connect();
-    console.log('✅ Database connected');
+    logger.info('Database connected');
 
     await redis.connect();
+    logger.info('Redis connected');
 
     app.listen(env.PORT, () => {
-      console.log(`✅ Server running → http://localhost:${env.PORT}`);
-      console.log(`📋 Health check → http://localhost:${env.PORT}/health`);
+      logger.info(`Server running → http://localhost:${env.PORT}`);
+      logger.info(`Health check  → http://localhost:${env.PORT}/health`);
     });
   } catch (err) {
-    console.error('❌ Failed to start:', err);
+    logger.error('Failed to start server', { error: err });
     process.exit(1);
-    // process.exit(1) signals to Docker/pm2/systemd that
-    // the process crashed — triggers restart policies
   }
 }
 

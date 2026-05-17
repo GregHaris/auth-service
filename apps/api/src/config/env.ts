@@ -1,3 +1,4 @@
+import { configureLogger, logger } from '@/utils/logger';
 import { z } from 'zod';
 
 const envSchema = z.object({
@@ -33,9 +34,13 @@ const envSchema = z.object({
 const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
-  console.error('❌ Invalid environment variables:');
-  console.error(z.treeifyError(parsed.error));
+  logger.error('❌ Invalid environment variables:');
+  logger.error(
+    parsed.error.issues.map((err) => `${err.path.join('.')}: ${err.message}`).join('\n'),
+  );
   process.exit(1);
 }
 
 export const env = parsed.data;
+
+configureLogger(env);

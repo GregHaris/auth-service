@@ -10,6 +10,7 @@ import {
   verifyRefreshToken,
 } from '@/services/token.service';
 import {
+  deleteUserAccount,
   forgotPassword,
   loginUser,
   logoutAllDevices,
@@ -19,6 +20,7 @@ import {
   resetPassword,
   verifyEmail,
 } from '@/services/auth.service';
+import { logger } from '@/utils/logger';
 import { maskEmail } from '@/utils/maskEmail';
 import { prisma } from '@/config/db';
 
@@ -26,7 +28,7 @@ import { prisma } from '@/config/db';
 export const register = asyncHandler(async (req: Request, res: Response) => {
   const { user, tokens, otp } = await registerUser(req.body);
 
-  console.log(`📧 Verification OTP for ${user.email}: ${otp}`);
+  logger.debug(`[Auth] Registration OTP for ${user.email}: ${otp}`);
 
   res.cookie(REFRESH_TOKEN_COOKIE, tokens.refreshToken, cookieOptions);
 
@@ -198,5 +200,60 @@ export const resetPasswordHandler = asyncHandler(async (req: Request, res: Respo
   res.status(200).json({
     status: 'success',
     message: 'Password has been reset. Please log in with your new password.',
+  });
+});
+
+/**
+ * DELETE /auth/account
+ *
+ * Permanently deletes the authenticated user's account.
+ * Requires password confirmation.
+ *
+ * After deletion:
+ * - All personal data is removed from the database
+ * - All active sessions are terminated (refresh tokens cascade-deleted)
+ * - The refresh token cookie is cleared
+ * - The access token will continue working until it expires (~15 min max)
+ */
+export const deleteAccount = asyncHandler(async (req: Request, res: Response) => {
+  const { userId } = (req as any).user;
+  const { password } = req.body;
+
+  if (!password) {
+    throw ApiError.badRequest('Password is required to delete your account');
+  }
+
+  await deleteUserAccount(userId, password);
+
+  res.clearCookie(REFRESH_TOKEN_COOKIE, { path: '/' });
+
+  res.status(200).json({
+    status: 'success',
+    message: 'Your account has been permanently deleted',
+  });
+});
+
+export const getMe = asyncHandler(async (req: Request, res: Response) => {
+  const { userId } = (req as any).user;
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      firstName: true,
+      lastName: true,
+      isVerified: true,
+      createdAt: true,
+    },
+  });
+
+  if (!user) {
+    throw ApiError.notFound('User not found');
+  }
+
+  res.status(200).json({
+    status: 'success',
+    data: { user },
   });
 });
