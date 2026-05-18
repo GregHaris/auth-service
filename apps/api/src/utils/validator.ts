@@ -60,6 +60,22 @@ export const deleteAccountSchema = z.object({
   password: z.string().min(1, 'Password is required to confirm deletion'),
 });
 
+export const updateProfileSchema = z.object({
+  firstName: z
+    .string()
+    .min(2, 'Name must be at least 2 characters')
+    .max(50, 'Name cannot exceed 50 characters')
+    .trim()
+    .optional(),
+  lastName: z
+    .string()
+    .min(2, 'Name must be at least 2 characters')
+    .max(50, 'Name cannot exceed 50 characters')
+    .trim()
+    .optional(),
+  email: z.email('Invalid email format').toLowerCase().optional(),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
@@ -67,3 +83,4 @@ export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
