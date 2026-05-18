@@ -8,7 +8,8 @@
     "build:api": "pnpm --filter api build",
     "build:web": "pnpm --filter web build",
     "lint": "pnpm -r lint",
-    "format": "prettier --write \"**/*.{ts,tsx,json}\""
+    "format": "prettier --write \"**/*.{ts,tsx,json}\"",
+    "studio": "pnpm --filter api prisma studio"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.0.0",
