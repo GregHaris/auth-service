@@ -9,21 +9,20 @@ export const validate = (schema: ZodType) => {
       req.body = schema.parse(req.body);
       next();
     } catch (error: any) {
-      const errors: Record<string, string[]> = {};
+      const fieldErrors: Record<string, string[]> = {};
+      const issues = error.issues || error.errors || [];
 
-      if (error.errors) {
-        for (const issue of error.errors) {
-          const path = issue.path.join('.') || 'body';
+      for (const issue of issues) {
+        const path = issue.path.length > 0 ? issue.path.join('.') : 'body';
 
-          if (!errors[path]) {
-            errors[path] = [];
-          }
-
-          errors[path].push(issue.message);
+        if (!fieldErrors[path]) {
+          fieldErrors[path] = [];
         }
+
+        fieldErrors[path].push(issue.message);
       }
 
-      next(ApiError.badRequest('Validation failed', errors));
+      next(ApiError.badRequest('Validation failed', fieldErrors));
     }
   };
 };
