@@ -6,20 +6,25 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 
 import { env } from './config/env';
+import { logger } from './utils/logger';
+import { generalLimiter } from './config/rateLimit'; 
 import { prisma } from './config/db';
 import { redis } from './config/redis';
-import { logger } from './utils/logger';
 
-import healthRoutes from './routes/health.routes';
-import authRoutes from './routes/auth.routes';
 import { errorHandler } from './middleware/errorHandler';
+import authRoutes from './routes/auth.routes';
+import healthRoutes from './routes/health.routes';
 
 const app = express();
 
+// ── Security & Parsing ──────────────────────────────
 app.use(helmet());
 app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
 
-// Stream morgan logs through winston
+// Rate limiting — apply BEFORE routes
+// generalLimiter protects everything
+app.use(generalLimiter);
+
 app.use(
   morgan('dev', {
     stream: {
@@ -32,6 +37,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+// ── Routes ───────────────────────────────────────────
 app.use('/health', healthRoutes);
 app.use('/auth', authRoutes);
 
