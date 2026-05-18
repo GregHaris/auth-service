@@ -7,7 +7,7 @@ import { hashPassword, comparePassword } from '@/utils/hash';
 import { logger } from '@/utils/logger';
 import { prisma } from '@/config/db';
 import { toSafeUser } from '@/types/user.type';
-import type { RegisterInput, LoginInput } from '@/utils/validator';
+import type { RegisterInput, LoginInput, UpdateProfileInput } from '@/utils/validator';
 
 export const registerUser = async (input: RegisterInput) => {
   const { email, password, firstName, lastName } = input;
@@ -265,4 +265,95 @@ export const deleteUserAccount = async (userId: string, password: string) => {
   });
 
   logger.info(`[Auth] Account deleted: ${user.email} (${userId})`);
+};
+
+/**
+ * updateProfile — updates the authenticated user's profile
+ *
+ * Only updates fields that are provided. If firstName is passed,
+ * it updates firstName. If email is passed, it updates email.
+ * Fields not included in the request body stay unchanged.
+ *
+ * What this does NOT do:
+ * - If email changes, we should send a verification email
+ *   to the new address. For now, we just update it.
+ *   Add email re-verification later.
+ */
+export const updateProfile = async (userId: string, input: UpdateProfileInput) => {
+  // If nothing to update, return early
+  if (!input.firstName && !input.lastName && !input.email) {
+    throw ApiError.badRequest('At least one field is required to update');
+  }
+
+  // If email is being changed, check it's not already taken
+  if (input.email) {
+    const existing = await prisma.user.findFirst({
+      where: {
+        email: input.email,
+        id: { not: userId }, 
+      },
+    });
+
+    if (existing) {
+      throw ApiError.conflict('An account with this email already exists');
+    }
+  }
+
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: {
+      ...(input.firstName !== undefined && { firstName: input.firstName }),
+      ...(input.lastName !== undefined && { lastName: input.lastName }),
+      ...(input.email !== undefined && { email: input.email }),
+    },
+  });
+
+  return toSafeUser(user);
+};
+
+/**
+ * changePassword — changes the authenticated user's password
+ *
+ * Requires the current password for verification.
+ * After changing, all existing sessions are revoked.
+ * This is a security best practice — if someone else gained
+ * access to your account, changing the password kicks them out.
+ */
+export const changePassword = async (
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, passwordHash: true },
+  });
+
+  if (!user) {
+    throw ApiError.notFound('User not found');
+  }
+
+  // OAuth-only accounts don't have passwords
+  if (!user.passwordHash) {
+    throw ApiError.badRequest(
+      'This account uses social sign-in. Manage your password through your social provider.',
+    );
+  }
+
+  // Verify current password
+  const isMatch = await comparePassword(currentPassword, user.passwordHash);
+  if (!isMatch) {
+    throw ApiError.unauthorized('Current password is incorrect');
+  }
+
+  // Hash and update the new password
+  const newHash = await hashPassword(newPassword);
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { passwordHash: newHash },
+  });
+
+  // Revoke all sessions — force re-login on all devices
+  await revokeAllUserTokens(userId);
 };

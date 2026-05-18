@@ -10,6 +10,7 @@ import {
   verifyRefreshToken,
 } from '@/services/token.service';
 import {
+  changePassword,
   deleteUserAccount,
   forgotPassword,
   loginUser,
@@ -18,6 +19,7 @@ import {
   registerUser,
   resendVerificationOtp,
   resetPassword,
+  updateProfile,
   verifyEmail,
 } from '@/services/auth.service';
 import { logger } from '@/utils/logger';
@@ -255,5 +257,45 @@ export const getMe = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json({
     status: 'success',
     data: { user },
+  });
+});
+
+/**
+ * PATCH /auth/me
+ *
+ * Updates the authenticated user's profile.
+ * Only fields sent in the body are updated.
+ */
+export const updateMe = asyncHandler(async (req: Request, res: Response) => {
+  const { userId } = (req as any).user;
+
+  const user = await updateProfile(userId, req.body);
+
+  res.status(200).json({
+    status: 'success',
+    message: 'Profile updated',
+    data: { user },
+  });
+});
+
+/**
+ * POST /auth/change-password
+ *
+ * Changes the authenticated user's password.
+ * Requires current password for verification.
+ * Revokes all existing sessions after change.
+ */
+export const changePasswordHandler = asyncHandler(async (req: Request, res: Response) => {
+  const { userId } = (req as any).user;
+  const { currentPassword, newPassword } = req.body;
+
+  await changePassword(userId, currentPassword, newPassword);
+
+  // Clear the refresh token cookie — user must re-login
+  res.clearCookie(REFRESH_TOKEN_COOKIE, { path: '/' });
+
+  res.status(200).json({
+    status: 'success',
+    message: 'Password changed. Please log in with your new password.',
   });
 });
