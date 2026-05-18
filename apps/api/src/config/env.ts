@@ -23,9 +23,9 @@ const envSchema = z.object({
   // GOOGLE_CLIENT_SECRET: z.string(),
   // GOOGLE_CALLBACK_URL: z.url(),
 
-  // // Resend
-  // RESEND_API_KEY: z.string(),
-  // EMAIL_FROM: z.email(),
+  // Resend
+  RESEND_API_KEY: z.string(),
+  EMAIL_FROM: z.email(),
 
   // Frontend
   CLIENT_URL: z.url(),
