@@ -5,9 +5,10 @@ import { generateExpiryDate, generateResetToken, generateOTP, hashToken } from '
 import { generateTokenPair, revokeRefreshToken, revokeAllUserTokens } from './token.service';
 import { hashPassword, comparePassword } from '@/utils/hash';
 import { logger } from '@/utils/logger';
+import type { LoginInput, RegisterInput, UpdateProfileInput } from '@/utils/validator';
 import { prisma } from '@/config/db';
+import { sendPasswordResetLink, sendVerificationOtp } from './email.service';
 import { toSafeUser } from '@/types/user.type';
-import type { RegisterInput, LoginInput, UpdateProfileInput } from '@/utils/validator';
 
 export const registerUser = async (input: RegisterInput) => {
   const { email, password, firstName, lastName } = input;
@@ -40,6 +41,9 @@ export const registerUser = async (input: RegisterInput) => {
     isVerified: false,
   });
 
+  // Send OTP via email
+  await sendVerificationOtp(user.email, otp);
+
   return {
     user: toSafeUser(user),
     tokens,
@@ -52,12 +56,10 @@ export const loginUser = async (input: LoginInput) => {
 
   const user = await prisma.user.findUnique({ where: { email } });
 
-  // Use generic error to prevent user enumeration
   if (!user) {
     throw ApiError.unauthorized('Invalid email or password');
   }
 
-  // OAuth-only accounts have no password
   if (!user.passwordHash) {
     throw ApiError.unauthorized('This account uses Google sign-in. Please continue with Google.');
   }
@@ -103,7 +105,6 @@ export const verifyEmail = async (userId: string, otp: string) => {
     data: { isVerified: true },
   });
 
-  // Delete the used token so it can't be reused
   await prisma.emailToken.delete({
     where: { id: emailToken.id },
   });
@@ -112,7 +113,6 @@ export const verifyEmail = async (userId: string, otp: string) => {
 export const resendVerificationOtp = async (email: string) => {
   const user = await prisma.user.findUnique({ where: { email } });
 
-  // Don't reveal if email exists (user enumeration protection)
   if (!user) {
     return;
   }
@@ -121,7 +121,6 @@ export const resendVerificationOtp = async (email: string) => {
     return;
   }
 
-  // Delete any existing verification tokens for this user
   await prisma.emailToken.deleteMany({
     where: {
       userId: user.id,
@@ -129,7 +128,6 @@ export const resendVerificationOtp = async (email: string) => {
     },
   });
 
-  // Generate new OTP
   const otp = generateOTP();
 
   await prisma.emailToken.create({
@@ -141,8 +139,8 @@ export const resendVerificationOtp = async (email: string) => {
     },
   });
 
-  // TODO: Send email with Resend or similar service
-  logger.debug(`[Auth] Verification OTP for ${user.email}: ${otp}`);
+  // Send new OTP via email
+  await sendVerificationOtp(user.email, otp);
 };
 
 export const forgotPassword = async (email: string) => {
@@ -157,10 +155,8 @@ export const forgotPassword = async (email: string) => {
   }
 
   const resetToken = generateResetToken();
-
   const tokenHash = hashToken(resetToken);
 
-  // Delete any existing reset tokens
   await prisma.emailToken.deleteMany({
     where: {
       userId: user.id,
@@ -168,7 +164,6 @@ export const forgotPassword = async (email: string) => {
     },
   });
 
-  // Store the hashed token
   await prisma.emailToken.create({
     data: {
       token: tokenHash,
@@ -180,14 +175,13 @@ export const forgotPassword = async (email: string) => {
 
   const resetLink = `${env.CLIENT_URL}/reset-password?token=${resetToken}`;
 
-  // TODO: Send email with Resend
-  logger.debug(`[Auth] Password reset link for ${user.email}: ${resetLink}`);
+  // Send reset link via email
+  await sendPasswordResetLink(user.email, resetLink);
 };
 
 export const resetPassword = async (token: string, newPassword: string) => {
   const tokenHash = hashToken(token);
 
-  // Find a valid reset token
   const emailToken = await prisma.emailToken.findFirst({
     where: {
       token: tokenHash,
@@ -207,33 +201,14 @@ export const resetPassword = async (token: string, newPassword: string) => {
     data: { passwordHash },
   });
 
-  // Delete the used token
   await prisma.emailToken.delete({
     where: { id: emailToken.id },
   });
 
-  // Revoke all existing sessions - security measure
-  // If someone else had access to the account, they're now locked out
   await revokeAllUserTokens(emailToken.userId);
 };
 
-/**
- * deleteUserAccount — permanently deletes a user and all related data
- *
- * Requires password confirmation to prevent accidental deletion
- * from an unattended session.
- *
- * Cascading deletes (defined in Prisma schema):
- * - RefreshToken records (sessions on all devices)
- * - EmailToken records (verification & reset tokens)
- * - OAuthAccount records (linked social logins)
- *
- * What this does NOT do:
- * - Revoke the current access token (it's stateless, will expire naturally)
- * - Delete data in external services (Resend contacts, etc.)
- */
 export const deleteUserAccount = async (userId: string, password: string) => {
-  // Fetch the user with their password hash
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -247,14 +222,12 @@ export const deleteUserAccount = async (userId: string, password: string) => {
     throw ApiError.notFound('User not found');
   }
 
-  // OAuth-only accounts have no password
   if (!user.passwordHash) {
     throw ApiError.badRequest(
       'This account uses social sign-in. Manage your account through your social provider.',
     );
   }
 
-  // Verify password before deletion
   const isMatch = await comparePassword(password, user.passwordHash);
   if (!isMatch) {
     throw ApiError.unauthorized('Password is incorrect');
@@ -267,30 +240,16 @@ export const deleteUserAccount = async (userId: string, password: string) => {
   logger.info(`[Auth] Account deleted: ${user.email} (${userId})`);
 };
 
-/**
- * updateProfile — updates the authenticated user's profile
- *
- * Only updates fields that are provided. If firstName is passed,
- * it updates firstName. If email is passed, it updates email.
- * Fields not included in the request body stay unchanged.
- *
- * What this does NOT do:
- * - If email changes, we should send a verification email
- *   to the new address. For now, we just update it.
- *   Add email re-verification later.
- */
 export const updateProfile = async (userId: string, input: UpdateProfileInput) => {
-  // If nothing to update, return early
   if (!input.firstName && !input.lastName && !input.email) {
     throw ApiError.badRequest('At least one field is required to update');
   }
 
-  // If email is being changed, check it's not already taken
   if (input.email) {
     const existing = await prisma.user.findFirst({
       where: {
         email: input.email,
-        id: { not: userId }, 
+        id: { not: userId },
       },
     });
 
@@ -311,14 +270,6 @@ export const updateProfile = async (userId: string, input: UpdateProfileInput) =
   return toSafeUser(user);
 };
 
-/**
- * changePassword — changes the authenticated user's password
- *
- * Requires the current password for verification.
- * After changing, all existing sessions are revoked.
- * This is a security best practice — if someone else gained
- * access to your account, changing the password kicks them out.
- */
 export const changePassword = async (
   userId: string,
   currentPassword: string,
@@ -333,20 +284,17 @@ export const changePassword = async (
     throw ApiError.notFound('User not found');
   }
 
-  // OAuth-only accounts don't have passwords
   if (!user.passwordHash) {
     throw ApiError.badRequest(
       'This account uses social sign-in. Manage your password through your social provider.',
     );
   }
 
-  // Verify current password
   const isMatch = await comparePassword(currentPassword, user.passwordHash);
   if (!isMatch) {
     throw ApiError.unauthorized('Current password is incorrect');
   }
 
-  // Hash and update the new password
   const newHash = await hashPassword(newPassword);
 
   await prisma.user.update({
@@ -354,6 +302,5 @@ export const changePassword = async (
     data: { passwordHash: newHash },
   });
 
-  // Revoke all sessions — force re-login on all devices
   await revokeAllUserTokens(userId);
 };

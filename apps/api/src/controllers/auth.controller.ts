@@ -22,15 +22,11 @@ import {
   updateProfile,
   verifyEmail,
 } from '@/services/auth.service';
-import { logger } from '@/utils/logger';
 import { maskEmail } from '@/utils/maskEmail';
 import { prisma } from '@/config/db';
 
-// Create account, send verification OTP, return tokens for immediate login
 export const register = asyncHandler(async (req: Request, res: Response) => {
-  const { user, tokens, otp } = await registerUser(req.body);
-
-  logger.debug(`[Auth] Registration OTP for ${user.email}: ${otp}`);
+  const { user, tokens } = await registerUser(req.body);
 
   res.cookie(REFRESH_TOKEN_COOKIE, tokens.refreshToken, cookieOptions);
 
@@ -44,7 +40,6 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
-// Authenticate credentials and return tokens
 export const login = asyncHandler(async (req: Request, res: Response) => {
   const { user, tokens } = await loginUser(req.body);
 
@@ -60,7 +55,6 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
-// Revoke the current session's refresh token
 export const logout = asyncHandler(async (req: Request, res: Response) => {
   const { userId, jti } = (req as any).user;
 
@@ -74,7 +68,6 @@ export const logout = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
-// Revoke all sessions for this user across all devices
 export const logoutAll = asyncHandler(async (req: Request, res: Response) => {
   const { userId } = (req as any).user;
 
@@ -88,30 +81,15 @@ export const logoutAll = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
-/**
- * POST /auth/refresh
- *
- * Issues a new access token using the refresh token cookie.
- * This is called silently by the frontend when the access token expires.
- *
- * Implements refresh token rotation:
- * - Old refresh token is revoked
- * - New refresh token is issued
- * - This limits the window of opportunity if a refresh token is stolen
- */
 export const refresh = asyncHandler(async (req: Request, res: Response) => {
-  // Read from cookie — not from the request body
-  // The browser sends this automatically
   const token = req.cookies[REFRESH_TOKEN_COOKIE];
 
   if (!token) {
     throw ApiError.unauthorized('No refresh token provided');
   }
 
-  // Verify the token and check Redis
   const payload = await verifyRefreshToken(token);
 
-  // Fetch fresh user data — isVerified may have changed since login
   const user = await prisma.user.findUnique({
     where: { id: payload.userId },
   });
@@ -120,10 +98,8 @@ export const refresh = asyncHandler(async (req: Request, res: Response) => {
     throw ApiError.unauthorized('User not found');
   }
 
-  // Revoke old refresh token (rotation)
   await revokeRefreshToken(payload.userId, payload.jti);
 
-  // Issue a new token pair
   const tokens = await generateTokenPair({
     userId: user.id,
     email: user.email,
@@ -140,12 +116,6 @@ export const refresh = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
-/**
- * POST /auth/verify-email
- *
- * Confirms a user's email address using the OTP sent after registration.
- * Requires authentication - user must be logged in.
- */
 export const verifyEmailHandler = asyncHandler(async (req: Request, res: Response) => {
   const { userId } = (req as any).user;
   const { otp } = req.body;
@@ -158,15 +128,7 @@ export const verifyEmailHandler = asyncHandler(async (req: Request, res: Respons
   });
 });
 
-/**
- * POST /auth/resend-otp
- *
- * Sends a new verification OTP. Can be called with either an authenticated
- * user or by providing an email address (for users who registered but
- * their token cookie expired).
- */
 export const resendOtpHandler = asyncHandler(async (req: Request, res: Response) => {
-  // Can accept email from body OR from authenticated user
   const email = req.body.email || (req as any).user?.email;
 
   if (!email) {
@@ -175,7 +137,6 @@ export const resendOtpHandler = asyncHandler(async (req: Request, res: Response)
 
   await resendVerificationOtp(email);
 
-  // Always return success - prevents user enumeration
   res.status(200).json({
     status: 'success',
     message: `A verification code has been sent to ${maskEmail(email)}`,
@@ -187,7 +148,6 @@ export const forgotPasswordHandler = asyncHandler(async (req: Request, res: Resp
 
   await forgotPassword(email);
 
-  // Always return success - prevents user enumeration
   res.status(200).json({
     status: 'success',
     message: `A reset link has been sent to ${maskEmail(email)}`,
@@ -205,18 +165,6 @@ export const resetPasswordHandler = asyncHandler(async (req: Request, res: Respo
   });
 });
 
-/**
- * DELETE /auth/account
- *
- * Permanently deletes the authenticated user's account.
- * Requires password confirmation.
- *
- * After deletion:
- * - All personal data is removed from the database
- * - All active sessions are terminated (refresh tokens cascade-deleted)
- * - The refresh token cookie is cleared
- * - The access token will continue working until it expires (~15 min max)
- */
 export const deleteAccount = asyncHandler(async (req: Request, res: Response) => {
   const { userId } = (req as any).user;
   const { password } = req.body;
@@ -260,12 +208,6 @@ export const getMe = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
-/**
- * PATCH /auth/me
- *
- * Updates the authenticated user's profile.
- * Only fields sent in the body are updated.
- */
 export const updateMe = asyncHandler(async (req: Request, res: Response) => {
   const { userId } = (req as any).user;
 
@@ -278,20 +220,12 @@ export const updateMe = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
-/**
- * POST /auth/change-password
- *
- * Changes the authenticated user's password.
- * Requires current password for verification.
- * Revokes all existing sessions after change.
- */
 export const changePasswordHandler = asyncHandler(async (req: Request, res: Response) => {
   const { userId } = (req as any).user;
   const { currentPassword, newPassword } = req.body;
 
   await changePassword(userId, currentPassword, newPassword);
 
-  // Clear the refresh token cookie — user must re-login
   res.clearCookie(REFRESH_TOKEN_COOKIE, { path: '/' });
 
   res.status(200).json({
