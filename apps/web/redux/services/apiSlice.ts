@@ -1,10 +1,9 @@
 import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from '@reduxjs/toolkit/query';
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
+import { BASE_URL } from '@/constants';
 import { logOut, setAccessToken } from '../slices/authSlice';
 import type { RootState } from '../store';
-
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
 const baseQuery = fetchBaseQuery({
   baseUrl: BASE_URL,
