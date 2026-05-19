@@ -14,6 +14,7 @@ import { redis } from './config/redis';
 import { errorHandler } from './middleware/errorHandler';
 import authRoutes from './routes/auth.routes';
 import healthRoutes from './routes/health.routes';
+import oauthRoutes from './routes/oauth.routes';
 
 const app = express();
 
@@ -40,6 +41,7 @@ app.use(cookieParser());
 // ── Routes ───────────────────────────────────────────
 app.use('/health', healthRoutes);
 app.use('/auth', authRoutes);
+app.use('/auth', oauthRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ status: 'error', message: 'Route not found' });

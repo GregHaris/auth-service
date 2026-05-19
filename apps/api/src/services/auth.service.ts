@@ -8,7 +8,7 @@ import { logger } from '@/utils/logger';
 import type { LoginInput, RegisterInput, UpdateProfileInput } from '@/utils/validator';
 import { prisma } from '@/config/db';
 import { sendPasswordResetLink, sendVerificationOtp } from './email.service';
-import { toSafeUser } from '@/types/user.type';
+import { toSafeUser } from '@/types/user.types';
 
 export const registerUser = async (input: RegisterInput) => {
   const { email, password, firstName, lastName } = input;
