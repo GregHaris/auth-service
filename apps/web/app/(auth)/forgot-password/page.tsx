@@ -37,14 +37,14 @@ export default function ForgotPasswordPage() {
           </div>
         </div>
         <div className="space-y-2">
-          <h2 className="text-2xl font-bold text-white">Check your email</h2>
-          <p className="text-gray-400">
+          <h2 className="text-2xl md:text-4xl font-bold text-white">Check your email</h2>
+          <p className="text-gray-200">
             If an account exists with <strong className="text-white">{email}</strong>, we&apos;ve
             sent a password reset link.
           </p>
-          <p className="text-sm text-gray-500">The link expires in 1 hour.</p>
+          <p className="text-sm text-zinc-400">The link expires in 1 hour.</p>
         </div>
-        <Link href="/login" className="text-primary hover:underline text-sm inline-block">
+        <Link href="/login" className="text-zinc-200 hover:underline text-sm inline-block">
           Back to sign in
         </Link>
       </div>
@@ -61,8 +61,8 @@ export default function ForgotPasswordPage() {
           <ArrowLeft size={16} />
           Back to sign in
         </Link>
-        <h2 className="text-2xl font-bold text-white">Forgot password</h2>
-        <p className="text-gray-400">Enter your email and we&apos;ll send you a reset link.</p>
+        <h2 className="text-2xl md:text-4xl font-bold text-white">Forgot password</h2>
+        <p className="text-gray-200">Enter your email and we&apos;ll send you a reset link.</p>
       </div>
 
       <form action={handleSubmit} className="space-y-4">
@@ -76,7 +76,7 @@ export default function ForgotPasswordPage() {
         <Button
           type="submit"
           disabled={isLoading}
-          className="w-full bg-primary text-white hover:bg-primary-600 disabled:opacity-60"
+          className="w-full border-blue-500 text-white bg-blue-500 hover:bg-blue-600 cursor-pointer rounded-md px-4 py-2 text-sm font-medium transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {isLoading ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : 'Send Reset Link'}
         </Button>

@@ -46,14 +46,14 @@ export default function ChangePasswordPage() {
   return (
     <div className="space-y-8 max-w-2xl">
       <div>
-        <h1 className="text-2xl font-bold text-white">Security</h1>
+        <h1 className="text-2xl md:text-4xl font-bold text-white">Security</h1>
         <p className="text-gray-400 mt-1">Change your password</p>
       </div>
 
-      <Card className="bg-gray-900 border-gray-800">
+      <Card className="bg-zinc-900 border-gray-800">
         <CardHeader>
           <CardTitle className="text-white">Change Password</CardTitle>
-          <CardDescription className="text-gray-400">
+          <CardDescription className="text-gray-200">
             You&apos;ll be signed out of all devices after changing your password.
           </CardDescription>
         </CardHeader>

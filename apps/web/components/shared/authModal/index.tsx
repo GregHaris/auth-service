@@ -72,7 +72,7 @@ const AuthModal = ({ onClose, onSignInSuccess, defaultMode = 'signIn' }: AuthMod
                 variant="outline"
                 onClick={handleGoogleAuth}
                 disabled={googleLoading}
-                className="w-full hover:bg-gray-100 text-gray-900 cursor-pointer transition-colors"
+                className="w-full hover:bg-gray-100 text-zinc-900 cursor-pointer transition-colors"
               >
                 {googleLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin text-gray-600 mr-2" />

@@ -73,15 +73,15 @@ export default function ProfilePage() {
   return (
     <div className="space-y-8 max-w-2xl">
       <div>
-        <h1 className="text-2xl font-bold text-white">Profile</h1>
+        <h1 className="text-2xl md:text-4xl font-bold text-white">Profile</h1>
         <p className="text-gray-400 mt-1">Manage your account information</p>
       </div>
 
       {/* Update Profile */}
-      <Card className="bg-gray-900 border-gray-800">
+      <Card className="bg-zinc-900 border-gray-800">
         <CardHeader>
           <CardTitle className="text-white">Personal Information</CardTitle>
-          <CardDescription className="text-gray-400">
+          <CardDescription className="text-gray-200">
             Update your name and email address
           </CardDescription>
         </CardHeader>
@@ -126,10 +126,10 @@ export default function ProfilePage() {
       </Card>
 
       {/* Danger Zone */}
-      <Card className="bg-gray-900 border-red-900/50">
+      <Card className="bg-zinc-900 border-red-900/50">
         <CardHeader>
           <CardTitle className="text-red-400">Danger Zone</CardTitle>
-          <CardDescription className="text-gray-400">
+          <CardDescription className="text-gray-200">
             Permanently delete your account and all associated data. This action cannot be undone.
           </CardDescription>
         </CardHeader>

@@ -95,8 +95,8 @@ export default function RegisterPage() {
     return (
       <div className="space-y-8">
         <div className="text-center space-y-2">
-          <h2 className="text-2xl font-bold text-white">Verify your email</h2>
-          <p className="text-gray-400">
+          <h2 className="text-2xl md:text-4xl font-bold text-white">Verify your email</h2>
+          <p className="text-gray-200">
             We&apos;ve sent a 6-digit code to{' '}
             <strong className="text-white">{registeredEmail}</strong>
           </p>
@@ -120,7 +120,7 @@ export default function RegisterPage() {
           <Button
             type="submit"
             disabled={isVerifying}
-            className="w-full bg-primary text-white hover:bg-primary-600 disabled:opacity-60"
+            className="w-full border-blue-500 text-white bg-blue-500 hover:bg-blue-600 cursor-pointer rounded-md px-4 py-2 text-sm font-medium transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isVerifying ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : 'Verify Email'}
           </Button>
@@ -128,7 +128,7 @@ export default function RegisterPage() {
           <button
             type="button"
             onClick={handleResendCode}
-            className="w-full text-sm text-primary hover:underline text-center"
+            className="w-full text-sm text-zinc-200 hover:underline text-center"
           >
             Didn&apos;t receive the code? Resend
           </button>
@@ -140,8 +140,8 @@ export default function RegisterPage() {
   return (
     <div className="space-y-8">
       <div className="text-center space-y-2">
-        <h2 className="text-2xl font-bold text-white">Create your account</h2>
-        <p className="text-gray-400">Fill in your details to get started</p>
+        <h2 className="text-2xl md:text-4xl font-bold text-white">Create your account</h2>
+        <p className="text-gray-200">Fill in your details to get started</p>
       </div>
 
       <form action={handleRegister} className="space-y-4">
@@ -192,23 +192,23 @@ export default function RegisterPage() {
         <Button
           type="submit"
           disabled={isLoading}
-          className="w-full bg-primary text-white hover:bg-primary-600 disabled:opacity-60"
+          className="w-full border-blue-500 text-white bg-blue-500 hover:bg-blue-600 cursor-pointer rounded-md px-4 py-2 text-sm font-medium transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {isLoading ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : 'Create Account'}
         </Button>
       </form>
 
       <div className="flex items-center gap-2">
-        <div className="flex-1 h-px bg-gray-800" />
-        <span className="text-xs text-gray-500">OR</span>
-        <div className="flex-1 h-px bg-gray-800" />
+        <div className="flex-1 h-px bg-zinc-700" />
+        <span className="text-xs text-zinc-300">OR</span>
+        <div className="flex-1 h-px bg-zinc-700" />
       </div>
 
       <Button
         variant="outline"
         onClick={handleGoogleAuth}
         disabled={googleLoading}
-        className="w-full border-gray-700 text-gray-300 hover:bg-gray-800"
+        className="google-button"
       >
         {googleLoading ? (
           <Loader2 className="h-4 w-4 animate-spin mr-2" />
@@ -224,9 +224,9 @@ export default function RegisterPage() {
         Continue with Google
       </Button>
 
-      <p className="text-center text-sm text-gray-500">
+      <p className="text-center text-sm text-zinc-400">
         Already have an account?{' '}
-        <Link href="/login" className="text-primary hover:underline">
+        <Link href="/login" className="text-zinc-200 hover:underline">
           Sign in
         </Link>
       </p>

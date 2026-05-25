@@ -72,9 +72,9 @@ const SignInForm = ({ switchToSignUp, onClose, onSignInSuccess }: SignInFormProp
         </Button>
       </form>
 
-      <div className="text-gray-500 text-xs mt-2">
+      <div className="text-zinc-400 text-xs mt-2">
         <span>Don&apos;t have an account?</span>{' '}
-        <button onClick={switchToSignUp} className="text-primary hover:underline cursor-pointer">
+        <button onClick={switchToSignUp} className="text-zinc-200 hover:underline cursor-pointer">
           Sign up
         </button>
       </div>

@@ -56,10 +56,10 @@ function ResetPasswordForm() {
           </div>
         </div>
         <div className="space-y-2">
-          <h2 className="text-2xl font-bold text-white">Password reset!</h2>
-          <p className="text-gray-400">Your password has been changed. Redirecting to sign in...</p>
+          <h2 className="text-2xl md:text-4xl font-bold text-white">Password reset!</h2>
+          <p className="text-gray-200">Your password has been changed. Redirecting to sign in...</p>
         </div>
-        <Link href="/login" className="text-primary hover:underline text-sm">
+        <Link href="/login" className="text-zinc-200 hover:underline text-sm">
           Go to sign in
         </Link>
       </div>
@@ -70,10 +70,10 @@ function ResetPasswordForm() {
     return (
       <div className="space-y-8 text-center">
         <div className="space-y-2">
-          <h2 className="text-2xl font-bold text-white">Invalid link</h2>
-          <p className="text-gray-400">This reset link is invalid or missing a token.</p>
+          <h2 className="text-2xl md:text-4xl font-bold text-white">Invalid link</h2>
+          <p className="text-gray-200">This reset link is invalid or missing a token.</p>
         </div>
-        <Link href="/forgot-password" className="text-primary hover:underline text-sm">
+        <Link href="/forgot-password" className="text-zinc-200 hover:underline text-sm">
           Request a new reset link
         </Link>
       </div>
@@ -83,8 +83,8 @@ function ResetPasswordForm() {
   return (
     <div className="space-y-8">
       <div className="space-y-2">
-        <h2 className="text-2xl font-bold text-white">Reset password</h2>
-        <p className="text-gray-400">Enter your new password below.</p>
+        <h2 className="text-2xl md:text-4xl font-bold text-white">Reset password</h2>
+        <p className="text-gray-200">Enter your new password below.</p>
       </div>
 
       <form action={handleSubmit} className="space-y-4">
@@ -112,7 +112,7 @@ function ResetPasswordForm() {
         <Button
           type="submit"
           disabled={isLoading}
-          className="w-full bg-primary text-white hover:bg-primary-600 disabled:opacity-60"
+          className="w-full border-blue-500 text-white bg-blue-500 hover:bg-blue-600 cursor-pointer rounded-md px-4 py-2 text-sm font-medium transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {isLoading ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : 'Reset Password'}
         </Button>

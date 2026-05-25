@@ -36,7 +36,7 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-950">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <Loader2 className="h-8 w-8 animate-spin text-zinc-200" />
       </div>
     );
   }
@@ -50,7 +50,7 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-screen bg-gray-950">
       {/* Top nav */}
-      <nav className="border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm">
+      <nav className="border-b border-gray-800 bg-zinc-900/50 backdrop-blur-sm">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-8">
             <Link href="/dashboard" className="text-white font-bold text-lg">
@@ -63,8 +63,8 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
                   href={link.href}
                   className={`px-3 py-2 rounded-lg text-sm transition-colors ${
                     pathname === link.href
-                      ? 'bg-gray-800 text-white'
-                      : 'text-gray-400 hover:text-white hover:bg-gray-800/50'
+                      ? 'bg-zinc-700 text-white'
+                      : 'text-gray-400 hover:text-white hover:bg-zinc-700/50'
                   }`}
                 >
                   {link.label}

@@ -144,11 +144,11 @@ const SignUpForm = ({ switchToSignIn, onClose, onSignInSuccess }: SignUpFormProp
             </Button>
           </form>
 
-          <div className="text-gray-500 text-xs mt-2">
+          <div className="text-zinc-400 text-xs mt-2">
             <span>Already have an account?</span>{' '}
             <button
               onClick={switchToSignIn}
-              className="text-primary hover:underline cursor-pointer py-4"
+              className="text-zinc-200 hover:underline cursor-pointer py-4"
             >
               Sign in
             </button>
@@ -158,7 +158,7 @@ const SignUpForm = ({ switchToSignIn, onClose, onSignInSuccess }: SignUpFormProp
         <>
           <div className="mb-8 text-center space-y-2">
             <h2 className="font-semibold text-xl md:text-2xl text-gray-200">Verify your email</h2>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-zinc-400">
               We've sent a 6-digit code to <strong>{registeredEmail}</strong>.
             </p>
           </div>
@@ -181,7 +181,7 @@ const SignUpForm = ({ switchToSignIn, onClose, onSignInSuccess }: SignUpFormProp
             <button
               type="button"
               onClick={handleResendCode}
-              className="text-sm text-primary hover:underline cursor-pointer"
+              className="text-sm text-zinc-200 hover:underline cursor-pointer"
             >
               Didn't receive the code? Resend
             </button>

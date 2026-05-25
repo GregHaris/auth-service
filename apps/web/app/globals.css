@@ -1,6 +1,6 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -126,5 +126,12 @@
   }
   html {
     @apply font-sans;
+  }
+
+  .google-button {
+    @apply w-full border-gray-900 text-zinc-900 bg-white hover:bg-gray-100 cursor-pointer rounded-md px-4 py-2 text-sm font-medium transition-colors duration-200;
+  }
+  .button {
+    @apply w-full border-gray-700 text-white bg-blue-500 hover:bg-blue-600 cursor-pointer rounded-md px-4 py-2 text-sm font-medium transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed;
   }
 }
